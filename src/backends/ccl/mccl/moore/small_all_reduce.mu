@@ -226,14 +226,13 @@ Api::Result Api::AllReduce(const void* send, void* receive, size_t count,
   MUSA_TRY(musaMemcpyAsync(comm->buffers[comm->rank]->input, send,
                            count * element, musaMemcpyDeviceToDevice,
                            comm->stream));
-  const bool two_stage = count * element > 256 * 1024;
   const auto launch = [&](auto* output) {
     if (comm->small_ranks == 4)
-      moore_detail::launch<4>(comm->pointers, output, comm->rank, count,
-                              two_stage, comm->stream);
+      moore_detail::launch<4>(comm->pointers, comm->rank, count,
+                              comm->stream, output);
     else
-      moore_detail::launch<8>(comm->pointers, output, comm->rank, count,
-                              two_stage, comm->stream);
+      moore_detail::launch<8>(comm->pointers, comm->rank, count,
+                              comm->stream, output);
   };
   if (dtype == mcclFloat32)
     launch(static_cast<float*>(receive));
